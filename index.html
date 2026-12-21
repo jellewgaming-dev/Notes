@@ -89,7 +89,7 @@ textarea{min-height:110px;resize:vertical}
   <button type="button" class="ghost" id="tr">Import and replace</button>
  </div>
 </dialog>
-<input type="file" id="file" accept="application/json,.json" hidden>
+<input type="file" id="file" hidden>
 <script>
 const KEY='quicknotes.v1';
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
@@ -160,10 +160,12 @@ $('#nf').onsubmit=e=>{e.preventDefault();
 
 const dump=()=>JSON.stringify({app:'quicknotes',version:1,cats:S.cats},null,2);
 async function exportFile(){
- const name='quicknotes-'+new Date().toISOString().slice(0,10)+'.json',file=new File([dump()],name,{type:'application/json'});
+ const name='quicknotes-'+new Date().toISOString().slice(0,10)+'.txt',file=new File([dump()],name,{type:'text/plain'});
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  try{
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Quick Notes export'});return}
  }catch(err){if(err&&err.name==='AbortError')return}
+ if(ios)return textBox('copy');
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
