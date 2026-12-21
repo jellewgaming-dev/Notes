@@ -79,6 +79,16 @@ textarea{min-height:110px;resize:vertical}
   </div>
  </form>
 </dialog>
+<dialog id="tdlg">
+ <b id="tt"></b>
+ <textarea id="tx" style="min-height:220px" spellcheck="false"></textarea>
+ <div class="row" style="margin-top:14px;justify-content:flex-end">
+  <button type="button" class="ghost" id="tclose">Close</button>
+  <button type="button" class="primary" id="tcopy">Copy</button>
+  <button type="button" class="ghost" id="tm">Import and merge</button>
+  <button type="button" class="ghost" id="tr">Import and replace</button>
+ </div>
+</dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
 <script>
 const KEY='quicknotes.v1';
@@ -128,7 +138,7 @@ function render(){
    +c.tabs.map(t=>`<div class="s-tab"><div class="row"><span class="grow">${esc(t.name)}</span><button class="ghost" data-a="renTab" data-c="${c.id}" data-t="${t.id}">Rename</button><button class="ghost del" data-a="delTab" data-c="${c.id}" data-t="${t.id}">Delete</button><button class="ghost" data-a="addNote" data-c="${c.id}" data-t="${t.id}">+ Note</button></div>`
    +t.notes.map(n=>`<div class="s-note row"><span class="grow">${esc(n.title)}</span><button class="ghost" data-a="editNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Edit</button><button class="ghost del" data-a="delNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Delete</button></div>`).join('')+'</div>').join('')+'</div>').join('')
    +'<div class="s-cat"><button class="primary" data-a="addCat">+ Category</button></div>'
-   +'<h2>Backup and devices</h2><div class="row"><button class="primary" data-a="export">Export notes</button><button class="ghost" data-a="impMerge">Import and merge</button><button class="ghost" data-a="impReplace">Import and replace</button></div>'
+   +'<h2>Backup and devices</h2><div class="row"><button class="primary" data-a="export">Export notes</button><button class="ghost" data-a="impMerge">Import and merge</button><button class="ghost" data-a="impReplace">Import and replace</button></div><div class="row" style="margin-top:8px"><button class="ghost" data-a="copyTxt">Copy notes as text</button><button class="ghost" data-a="impTxt">Import from pasted text</button></div>'
    +'<p class="hint">Notes are stored on this device only. Export a file and import it on another device to move them. Export regularly as a backup.</p>';
  }
 }
@@ -148,11 +158,37 @@ $('#nf').onsubmit=e=>{e.preventDefault();
  $('#dlg').close();save();render();
 };
 
-function exportFile(){
- const b=new Blob([JSON.stringify({app:'quicknotes',version:1,cats:S.cats},null,2)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='quicknotes-'+new Date().toISOString().slice(0,10)+'.json';
+const dump=()=>JSON.stringify({app:'quicknotes',version:1,cats:S.cats},null,2);
+async function exportFile(){
+ const name='quicknotes-'+new Date().toISOString().slice(0,10)+'.json',file=new File([dump()],name,{type:'application/json'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Quick Notes export'});return}
+ }catch(err){if(err&&err.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
+function textBox(kind){
+ $('#tt').textContent=kind==='copy'?'Copy your notes as text':'Paste exported notes here';
+ $('#tx').value=kind==='copy'?dump():'';
+ $('#tcopy').hidden=kind!=='copy';$('#tm').hidden=$('#tr').hidden=kind==='copy';
+ $('#tdlg').showModal();
+}
+function applyImport(text,m){
+ try{
+  const d=JSON.parse(text);if(!d||!Array.isArray(d.cats))throw 0;
+  const cats=norm(d.cats);
+  if(m==='replace'){if(!confirm('Replace all notes on this device?'))return false;S={cats}}else merge(cats);
+  save();render();alert('Import finished.');return true;
+ }catch(err){alert('This is not a valid Quick Notes export.');return false}
+}
+$('#tclose').onclick=()=>$('#tdlg').close();
+$('#tcopy').onclick=async()=>{
+ const t=$('#tx');t.focus();t.select();
+ try{await navigator.clipboard.writeText(t.value);alert('Copied. Paste it into Notes, Messages or an email to send it to your other device.')}
+ catch(e){t.setSelectionRange(0,t.value.length);alert('Select all the text and tap Copy in the menu that appears.')}
+};
+$('#tm').onclick=()=>{if(applyImport($('#tx').value,'merge'))$('#tdlg').close()};
+$('#tr').onclick=()=>{if(applyImport($('#tx').value,'replace'))$('#tdlg').close()};
 function merge(cats){
  cats.forEach(ic=>{
   let c=S.cats.find(x=>x.name.toLowerCase()===ic.name.toLowerCase());if(!c){S.cats.push(ic);return}
@@ -164,12 +200,7 @@ function merge(cats){
 }
 $('#file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{
-  const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.cats))throw 0;
-  const cats=norm(d.cats);
-  if(mode==='replace'){if(!confirm('Replace all notes on this device with the file?'))return;S={cats}}else merge(cats);
-  save();render();alert('Import finished.');
- }catch(err){alert('This file is not a valid Quick Notes export.')}
+ applyImport(await f.text(),mode);
 };
 
 document.addEventListener('click',e=>{
@@ -189,6 +220,8 @@ document.addEventListener('click',e=>{
  else if(a==='editNote')return openNote(c,t,n);
  else if(a==='delNote'){if(confirm('Delete this note?'))tab.notes=tab.notes.filter(x=>x.id!==n)}
  else if(a==='export')return exportFile();
+ else if(a==='copyTxt')return textBox('copy');
+ else if(a==='impTxt')return textBox('paste');
  else if(a==='impMerge'){mode='merge';return $('#file').click()}
  else if(a==='impReplace'){mode='replace';return $('#file').click()}
  save();render();window.scrollTo(0,0);
