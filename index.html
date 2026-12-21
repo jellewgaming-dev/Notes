@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quick Notes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#2b3a55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#16202e;--mute:#6b778a;--line:#d9dfe8;--acc:#2b3a55;--accink:#fff;--key:#f7f8fa;--keyedge:#b9c2d0;--danger:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1a212c;--ink:#e8edf4;--mute:#8d9aae;--line:#2a3342;--acc:#8fb0ff;--accink:#10141b;--key:#27303d;--keyedge:#0b0e13;--danger:#ff8a80}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 90px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px}
+.bar{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+.ic{background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:40px;height:40px;padding:0 10px}
+.ic[hidden]{display:none}
+#q{width:100%;margin-top:8px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit}
+.grid{display:grid;gap:10px;margin-top:10px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:left;display:flex;justify-content:space-between;width:100%}
+.cat b{font-weight:600}.cat span{color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.tab{white-space:nowrap;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px}
+.tab.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
+.note h3{margin:0;font-size:16px;font-weight:600}
+.note p{margin:6px 0 0;white-space:pre-wrap;color:var(--mute);font-size:15px}
+.path{font-size:13px;color:var(--mute);margin-top:2px}
+kbd{display:inline-block;margin:6px 4px 0 0;padding:3px 9px;font:600 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--key);border:1px solid var(--line);border-bottom:3px solid var(--keyedge);border-radius:7px}
+.empty{color:var(--mute);text-align:center;padding:32px 8px}
+.primary{background:var(--acc);color:var(--accink);border:0;border-radius:10px;height:42px;padding:0 16px;font-weight:600}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;height:34px;padding:0 10px;font-size:14px}
+.ghost.del{color:var(--danger)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row .grow{flex:1;min-width:120px}
+.s-cat{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.s-cat>.row b{font-size:17px}
+.s-tab{margin:10px 0 0 14px}
+.s-note{margin:6px 0 0 14px;padding:6px 0}
+h2{font-size:15px;margin:26px 0 6px;color:var(--mute);font-weight:600}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));box-shadow:0 4px 14px rgba(0,0,0,.25)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(92vw,480px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+input,textarea{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;padding:9px 10px}
+textarea{min-height:110px;resize:vertical}
+.hint{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="bar">
+  <button class="ic" id="back" data-a="home" aria-label="Back">←</button>
+  <h1 id="title">Quick Notes</h1>
+  <button class="ic" data-a="settings" aria-label="Settings">⚙</button>
+ </div>
+ <input id="q" type="search" placeholder="Search all notes" autocomplete="off">
+</header>
+<main id="app"></main>
+</div>
+<dialog id="dlg">
+ <form id="nf">
+  <b id="dt">Note</b>
+  <label>Title<input id="f-title" required maxlength="120"></label>
+  <label>Keys (optional, e.g. Cmd+Shift+T)<input id="f-keys" maxlength="80"></label>
+  <label>Text (optional)<textarea id="f-text"></textarea></label>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+   <button type="button" class="ghost" id="cancel">Cancel</button>
+   <button class="primary" type="submit">Save note</button>
+  </div>
+ </form>
+</dialog>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<script>
+const KEY='quicknotes.v1';
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(title,keys='',text='')=>({id:uid(),title,keys,text});
+const T=(name,notes=[])=>({id:uid(),name,notes});
+const C=(name,tabs)=>({id:uid(),name,tabs});
+function seed(){return{cats:[
+ C('macOS',[T('Screenshots',[N('Capture a selection','Cmd+Shift+4'),N('Capture the whole screen','Cmd+Shift+3')]),T('Windows',[N('Switch app','Cmd+Tab'),N('Quit app','Cmd+Q')])]),
+ C('Windows',[T('Windows',[N('Show desktop','Win+D'),N('Switch app','Alt+Tab'),N('Screenshot tool','Win+Shift+S')])]),
+ C('Chrome',[T('Tabs',[N('New tab','Cmd/Ctrl+T'),N('Reopen closed tab','Cmd/Ctrl+Shift+T')])]),
+ C('Laws',[T('Example',[N('Example note','','Add your own articles here, with a source link, for example the article number and a short excerpt.')])])
+]}}
+function norm(cats){return(Array.isArray(cats)?cats:[]).map(c=>({id:uid(),name:String(c.name||'Untitled'),tabs:(Array.isArray(c.tabs)?c.tabs:[]).map(t=>({id:uid(),name:String(t.name||'General'),notes:(Array.isArray(t.notes)?t.notes:[]).map(n=>({id:uid(),title:String(n.title||'Untitled'),keys:String(n.keys||''),text:String(n.text||'')}))}))}))}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.cats))return d}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Storage may be full or blocked.')}}
+let S=load(),view={p:'home'},q='',mode='merge';
+
+const kbds=k=>k?k.split('+').filter(x=>x.trim()).map(x=>'<kbd>'+esc(x.trim())+'</kbd>').join(''):'';
+const noteHTML=(n,path)=>`<div class="note"><h3>${esc(n.title)}</h3>${path?`<div class="path">${esc(path)}</div>`:''}${kbds(n.keys)}${n.text?`<p>${esc(n.text)}</p>`:''}</div>`;
+const find=id=>S.cats.find(c=>c.id===id);
+
+function render(){
+ const el=$('#app'),back=$('#back'),title=$('#title');
+ if(q.trim()){
+  back.hidden=false;title.textContent='Search';
+  const t=q.trim().toLowerCase(),r=[];
+  S.cats.forEach(c=>c.tabs.forEach(tb=>tb.notes.forEach(n=>{if((c.name+' '+tb.name+' '+n.title+' '+n.keys+' '+n.text).toLowerCase().includes(t))r.push([c,tb,n])})));
+  el.innerHTML=r.length?r.map(([c,tb,n])=>noteHTML(n,c.name+' / '+tb.name)).join(''):'<div class="empty">No notes match your search.</div>';return;
+ }
+ if(view.p==='home'){
+  back.hidden=true;title.textContent='Quick Notes';
+  el.innerHTML='<div class="grid">'+S.cats.map(c=>`<button class="cat" data-a="cat" data-c="${c.id}"><b>${esc(c.name)}</b><span>${c.tabs.reduce((a,t)=>a+t.notes.length,0)} notes</span></button>`).join('')+'</div>'
+   +(S.cats.length?'':'<div class="empty">No categories yet. Add one to get started.</div>')
+   +'<button class="primary fab" data-a="addCat">+ Category</button>';
+ }else if(view.p==='cat'){
+  const c=find(view.c);if(!c){view={p:'home'};return render()}
+  const tab=c.tabs.find(t=>t.id===view.t)||c.tabs[0];
+  back.hidden=false;title.textContent=c.name;
+  el.innerHTML='<div class="tabs">'+c.tabs.map(t=>`<button class="tab${tab&&t.id===tab.id?' on':''}" data-a="tab" data-c="${c.id}" data-t="${t.id}">${esc(t.name)}</button>`).join('')+`<button class="tab" data-a="addTab" data-c="${c.id}">+ Tab</button></div>`
+   +(tab?(tab.notes.length?tab.notes.map(n=>noteHTML(n)).join(''):'<div class="empty">No notes in this tab yet.</div>')+`<button class="primary fab" data-a="addNote" data-c="${c.id}" data-t="${tab.id}">+ Note</button>`:'<div class="empty">Add a tab to start adding notes.</div>');
+ }else{
+  back.hidden=false;title.textContent='Settings';
+  el.innerHTML=S.cats.map(c=>`<div class="s-cat"><div class="row"><b class="grow">${esc(c.name)}</b><button class="ghost" data-a="renCat" data-c="${c.id}">Rename</button><button class="ghost del" data-a="delCat" data-c="${c.id}">Delete</button><button class="ghost" data-a="addTab" data-c="${c.id}">+ Tab</button></div>`
+   +c.tabs.map(t=>`<div class="s-tab"><div class="row"><span class="grow">${esc(t.name)}</span><button class="ghost" data-a="renTab" data-c="${c.id}" data-t="${t.id}">Rename</button><button class="ghost del" data-a="delTab" data-c="${c.id}" data-t="${t.id}">Delete</button><button class="ghost" data-a="addNote" data-c="${c.id}" data-t="${t.id}">+ Note</button></div>`
+   +t.notes.map(n=>`<div class="s-note row"><span class="grow">${esc(n.title)}</span><button class="ghost" data-a="editNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Edit</button><button class="ghost del" data-a="delNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Delete</button></div>`).join('')+'</div>').join('')+'</div>').join('')
+   +'<div class="s-cat"><button class="primary" data-a="addCat">+ Category</button></div>'
+   +'<h2>Backup and devices</h2><div class="row"><button class="primary" data-a="export">Export notes</button><button class="ghost" data-a="impMerge">Import and merge</button><button class="ghost" data-a="impReplace">Import and replace</button></div>'
+   +'<p class="hint">Notes are stored on this device only. Export a file and import it on another device to move them. Export regularly as a backup.</p>';
+ }
+}
+
+let editing=null;
+function openNote(c,t,n){
+ const note=n?find(c).tabs.find(x=>x.id===t).notes.find(x=>x.id===n):null;
+ editing={c,t,n};$('#dt').textContent=note?'Edit note':'New note';
+ $('#f-title').value=note?note.title:'';$('#f-keys').value=note?note.keys:'';$('#f-text').value=note?note.text:'';
+ $('#dlg').showModal();
+}
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#nf').onsubmit=e=>{e.preventDefault();
+ const tab=find(editing.c).tabs.find(x=>x.id===editing.t),v={title:$('#f-title').value.trim(),keys:$('#f-keys').value.trim(),text:$('#f-text').value.trim()};
+ if(!v.title)return;
+ if(editing.n)Object.assign(tab.notes.find(x=>x.id===editing.n),v);else tab.notes.push({id:uid(),...v});
+ $('#dlg').close();save();render();
+};
+
+function exportFile(){
+ const b=new Blob([JSON.stringify({app:'quicknotes',version:1,cats:S.cats},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='quicknotes-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function merge(cats){
+ cats.forEach(ic=>{
+  let c=S.cats.find(x=>x.name.toLowerCase()===ic.name.toLowerCase());if(!c){S.cats.push(ic);return}
+  ic.tabs.forEach(it=>{
+   let t=c.tabs.find(x=>x.name.toLowerCase()===it.name.toLowerCase());if(!t){c.tabs.push(it);return}
+   it.notes.forEach(n=>{if(!t.notes.some(x=>x.title===n.title&&x.keys===n.keys&&x.text===n.text))t.notes.push(n)});
+  });
+ });
+}
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.cats))throw 0;
+  const cats=norm(d.cats);
+  if(mode==='replace'){if(!confirm('Replace all notes on this device with the file?'))return;S={cats}}else merge(cats);
+  save();render();alert('Import finished.');
+ }catch(err){alert('This file is not a valid Quick Notes export.')}
+};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const{a,c,t,n}=b.dataset,cat=c&&find(c),tab=cat&&t&&cat.tabs.find(x=>x.id===t);
+ if(a==='home'){view={p:'home'};q='';$('#q').value=''}
+ else if(a==='cat'){view={p:'cat',c,t:null}}
+ else if(a==='tab'){view={p:'cat',c,t}}
+ else if(a==='settings'){view={p:'settings'};q='';$('#q').value=''}
+ else if(a==='addCat'){const v=(prompt('Category name')||'').trim();if(v)S.cats.push(C(v,[T('General')]))}
+ else if(a==='renCat'){const v=(prompt('Category name',cat.name)||'').trim();if(v)cat.name=v}
+ else if(a==='delCat'){if(confirm('Delete category "'+cat.name+'" and all its notes?'))S.cats=S.cats.filter(x=>x.id!==c)}
+ else if(a==='addTab'){const v=(prompt('Tab name')||'').trim();if(v){const nt=T(v);cat.tabs.push(nt);if(view.p==='cat')view.t=nt.id}}
+ else if(a==='renTab'){const v=(prompt('Tab name',tab.name)||'').trim();if(v)tab.name=v}
+ else if(a==='delTab'){if(confirm('Delete tab "'+tab.name+'" and its notes?'))cat.tabs=cat.tabs.filter(x=>x.id!==t)}
+ else if(a==='addNote')return openNote(c,t);
+ else if(a==='editNote')return openNote(c,t,n);
+ else if(a==='delNote'){if(confirm('Delete this note?'))tab.notes=tab.notes.filter(x=>x.id!==n)}
+ else if(a==='export')return exportFile();
+ else if(a==='impMerge'){mode='merge';return $('#file').click()}
+ else if(a==='impReplace'){mode='replace';return $('#file').click()}
+ save();render();window.scrollTo(0,0);
+});
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
