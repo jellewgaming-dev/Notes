@@ -53,6 +53,15 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
 input,textarea{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;padding:9px 10px}
 textarea{min-height:110px;resize:vertical}
 .hint{font-size:13px;color:var(--mute)}
+.dd{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:0 12px}
+.dd .dd{background:var(--bg);margin:8px 0}
+.dd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;min-height:46px}
+.dd>summary::-webkit-details-marker{display:none}
+.dd>summary::after{content:'\25BE';color:var(--mute);transition:transform .15s}
+.dd[open]>summary::after{transform:rotate(180deg)}
+.cnt{margin-left:auto;color:var(--mute);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px}
+.s-note{margin:0;padding:6px 0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -108,6 +117,8 @@ function norm(cats){return(Array.isArray(cats)?cats:[]).map(c=>({id:uid(),name:S
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.cats))return d}catch(e){}return seed()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Storage may be full or blocked.')}}
 let S=load(),view={p:'home'},q='',mode='merge';
+const openIds=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){d.open?openIds.add(d.dataset.id):openIds.delete(d.dataset.id)}},true);
 
 const kbds=k=>k?k.split('+').filter(x=>x.trim()).map(x=>'<kbd>'+esc(x.trim())+'</kbd>').join(''):'';
 const noteHTML=(n,path)=>`<div class="note"><h3>${esc(n.title)}</h3>${path?`<div class="path">${esc(path)}</div>`:''}${kbds(n.keys)}${n.text?`<p>${esc(n.text)}</p>`:''}</div>`;
@@ -134,12 +145,20 @@ function render(){
    +(tab?(tab.notes.length?tab.notes.map(n=>noteHTML(n)).join(''):'<div class="empty">No notes in this tab yet.</div>')+`<button class="primary fab" data-a="addNote" data-c="${c.id}" data-t="${tab.id}">+ Note</button>`:'<div class="empty">Add a tab to start adding notes.</div>');
  }else{
   back.hidden=false;title.textContent='Settings';
-  el.innerHTML=S.cats.map(c=>`<div class="s-cat"><div class="row"><b class="grow">${esc(c.name)}</b><button class="ghost" data-a="renCat" data-c="${c.id}">Rename</button><button class="ghost del" data-a="delCat" data-c="${c.id}">Delete</button><button class="ghost" data-a="addTab" data-c="${c.id}">+ Tab</button></div>`
-   +c.tabs.map(t=>`<div class="s-tab"><div class="row"><span class="grow">${esc(t.name)}</span><button class="ghost" data-a="renTab" data-c="${c.id}" data-t="${t.id}">Rename</button><button class="ghost del" data-a="delTab" data-c="${c.id}" data-t="${t.id}">Delete</button><button class="ghost" data-a="addNote" data-c="${c.id}" data-t="${t.id}">+ Note</button></div>`
-   +t.notes.map(n=>`<div class="s-note row"><span class="grow">${esc(n.title)}</span><button class="ghost" data-a="editNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Edit</button><button class="ghost del" data-a="delNote" data-c="${c.id}" data-t="${t.id}" data-n="${n.id}">Delete</button></div>`).join('')+'</div>').join('')+'</div>').join('')
-   +'<div class="s-cat"><button class="primary" data-a="addCat">+ Category</button></div>'
-   +'<h2>Backup and devices</h2><div class="row"><button class="primary" data-a="export">Export notes</button><button class="ghost" data-a="impMerge">Import and merge</button><button class="ghost" data-a="impReplace">Import and replace</button></div><div class="row" style="margin-top:8px"><button class="ghost" data-a="copyTxt">Copy notes as text</button><button class="ghost" data-a="impTxt">Import from pasted text</button></div>'
-   +'<p class="hint">Notes are stored on this device only. Export a file and import it on another device to move them. Export regularly as a backup.</p>';
+  const dd=(id,label,body)=>`<details class="dd" data-id="${id}"${openIds.has(id)?' open':''}><summary>${label}</summary>${body}</details>`;
+  const bt=(a,txt,ids,cls='ghost')=>`<button class="${cls}" data-a="${a}"${ids}>${txt}</button>`;
+  el.innerHTML=S.cats.map(c=>{const ci=` data-c="${c.id}"`;
+   return dd(c.id,`<b>${esc(c.name)}</b><span class="cnt">${c.tabs.length} tabs</span>`,
+    `<div class="acts">${bt('renCat','Rename',ci)}${bt('addTab','+ Tab',ci)}${bt('delCat','Delete',ci,'ghost del')}</div>`
+    +c.tabs.map(t=>{const ti=ci+` data-t="${t.id}"`;
+     return dd(t.id,`${esc(t.name)}<span class="cnt">${t.notes.length} notes</span>`,
+      `<div class="acts">${bt('renTab','Rename',ti)}${bt('addNote','+ Note',ti)}${bt('delTab','Delete',ti,'ghost del')}</div>`
+      +t.notes.map(n=>`<div class="s-note row"><span class="grow">${esc(n.title)}</span>${bt('editNote','Edit',ti+` data-n="${n.id}"`)}${bt('delNote','Delete',ti+` data-n="${n.id}"`,'ghost del')}</div>`).join(''))}).join(''))}).join('')
+   +`<div class="acts" style="margin-top:12px">${bt('addCat','+ Category','','primary')}</div>`
+   +dd('backup','<b>Backup and devices</b>',
+     `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
+     +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
+     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.</p>');
  }
 }
 
@@ -208,6 +227,7 @@ $('#file').onchange=async e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const{a,c,t,n}=b.dataset,cat=c&&find(c),tab=cat&&t&&cat.tabs.find(x=>x.id===t);
+ if(view.p==='settings'){if(c)openIds.add(c);if(t)openIds.add(t)}
  if(a==='home'){view={p:'home'};q='';$('#q').value=''}
  else if(a==='cat'){view={p:'cat',c,t:null}}
  else if(a==='tab'){view={p:'cat',c,t}}
