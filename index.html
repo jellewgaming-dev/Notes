@@ -33,7 +33,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tab.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .tab.add{border-style:dashed;color:var(--mute)}
 .note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
-.nh{display:flex;align-items:flex-start;gap:6px}
+.note>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:28px}
+.note>summary::-webkit-details-marker{display:none}
+.note>summary::before{content:'';flex:none;width:9px;height:9px;margin:0 8px 0 2px;border-right:3px solid var(--acc);border-bottom:3px solid var(--acc);transform:rotate(-45deg);transition:transform .15s}
+.note[open]>summary::before{transform:rotate(45deg)}
+.nt{flex:1;font-weight:600}
+.note .chk{margin-top:6px}
 .note h3{margin:0;font-size:16px;font-weight:600;flex:1}
 .note p{margin:6px 0 0;white-space:pre-wrap;color:var(--mute);font-size:15px}
 .badge{font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px}
@@ -146,7 +151,10 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('
 let S=load(),view={p:'home'},q='',mode='merge';
 const openIds=new Set();
 save();
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){d.open?openIds.add(d.dataset.id):openIds.delete(d.dataset.id)}},true);
+let closed=new Set();try{closed=new Set(JSON.parse(localStorage.getItem('quicknotes.closed')||'[]'))}catch(e){}
+document.addEventListener('toggle',e=>{const d=e.target;
+ if(d.dataset&&d.dataset.nid){d.open?closed.delete(d.dataset.nid):closed.add(d.dataset.nid);try{localStorage.setItem('quicknotes.closed',JSON.stringify([...closed]))}catch(x){}return}
+ if(d.dataset&&d.dataset.id){d.open?openIds.add(d.dataset.id):openIds.delete(d.dataset.id)}},true);
 
 const find=id=>S.cats.find(c=>c.id===id);
 function findT(list,id,c){for(const t of list){if(t.id===id)return{c,t,list};const r=findT(t.tabs,id,c);if(r)return r}return null}
@@ -160,10 +168,10 @@ function findNote(id){let r=null;S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if
 const kbds=k=>k?k.split('+').filter(x=>x.trim()).map(x=>'<kbd>'+esc(x.trim())+'</kbd>').join(''):'';
 function noteHTML(n,path,sortable){
  const L=n.list||[],done=L.filter(x=>x.done).length;
- return `<div class="note${sortable?' sortable':''}" data-id="${n.id}"><div class="nh"><h3>${esc(n.title)}</h3>${sortable?'<span class="grip" aria-label="Drag to reorder">⠿</span>':''}</div>`
+ return `<details class="note${sortable?' sortable':''}" data-id="${n.id}" data-nid="${n.id}"${closed.has(n.id)?'':' open'}><summary><span class="nt">${esc(n.title)}</span>${L.length?`<span class="cnt">${done}/${L.length}</span>`:''}${sortable?'<span class="grip" aria-label="Drag to reorder">⠿</span>':''}</summary>`
  +(path?`<div class="path">${esc(path)}</div>`:'')+kbds(n.keys)
  +(L.length?`<div class="chk">${L.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="chk" data-n="${n.id}" data-i="${x.id}" aria-label="Check off">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span></div>`).join('')}<div class="row" style="margin-top:6px"><span class="hint grow">${done}/${L.length} done</span><button class="ghost" data-a="chkReset" data-n="${n.id}">Uncheck all</button></div></div>`:'')
- +(n.text?`<p>${esc(n.text)}</p>`:'')+'</div>';
+ +(n.text?`<p>${esc(n.text)}</p>`:'')+'</details>';
 }
 const dd=(id,label,body,sort)=>`<details class="dd${sort?' sortable':''}" data-id="${id}"${openIds.has(id)?' open':''}><summary>${label}</summary>${body}</details>`;
 const bt=(a,txt,ids,cls='ghost')=>`<button class="${cls}" data-a="${a}"${ids}>${txt}</button>`;
@@ -207,7 +215,7 @@ function render(){
    +dd('backup','<b>Backup and devices</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 5.</p>');
+     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 6.</p>');
  }
 }
 
