@@ -183,6 +183,14 @@ function tabDD(t,ci){
   +`<div class="list" data-kind="note" data-owner="${t.id}">${t.notes.map(n=>`<div class="s-note row sortable" data-id="${n.id}"><span class="grip" aria-label="Drag to reorder">⠿</span><span class="grow">${esc(n.title)}</span>${bt('editNote','Edit',ti+` data-n="${n.id}"`)}${bt('delNote','Delete',ti+` data-n="${n.id}"`,'ghost del')}</div>`).join('')}</div>`,true);
 }
 
+function tabHome(t,ci){
+ const ti=ci+` data-t="${t.id}"`;
+ return dd(t.id,`<span class="grip" aria-label="Drag to reorder">⠿</span>${esc(t.name)}<span class="cnt">${t.notes.length+cnt(t.tabs)} notes</span>`,
+  `<div class="acts">${bt('addNote','+ Note',ti)}${bt('addTab','+ Subtab',ti)}</div>`
+  +`<div class="list" data-kind="tab" data-owner="${t.id}">${t.tabs.map(x=>tabHome(x,ci)).join('')}</div>`
+  +`<div class="list" data-kind="note" data-owner="${t.id}">${t.notes.map(n=>noteHTML(n,'',true)).join('')}</div>`,true);
+}
+
 function render(){
  const el=$('#app'),back=$('#back'),title=$('#title');
  if(q.trim()){
@@ -193,8 +201,12 @@ function render(){
  }
  if(view.p==='home'){
   back.hidden=true;title.textContent='Quick Notes';
-  el.innerHTML='<div class="grid list" data-kind="cat" data-owner="root">'
-   +S.cats.map(c=>`<div class="catrow sortable" data-id="${c.id}"><span class="grip" aria-label="Drag to reorder">⠿</span><button class="cat" data-a="cat" data-c="${c.id}"><b>${esc(c.name)}</b><span>${cnt(c.tabs)} notes</span></button></div>`).join('')+'</div>'
+  el.innerHTML='<div class="list" data-kind="cat" data-owner="root">'
+   +S.cats.map(c=>{const ci=` data-c="${c.id}"`;
+    return dd(c.id,`<span class="grip" aria-label="Drag to reorder">⠿</span><b>${esc(c.name)}</b><span class="cnt">${cnt(c.tabs)} notes</span>`,
+     `<div class="acts">${bt('addTab','+ Tab',ci)}${bt('cat','Open',ci)}</div>`
+     +`<div class="list" data-kind="tab" data-owner="${c.id}">${c.tabs.map(t=>tabHome(t,ci)).join('')}</div>`
+     +(c.tabs.length?'':'<div class="hint" style="padding-bottom:12px">No tabs yet. Tap + Tab to add one.</div>'),true)}).join('')+'</div>'
    +(S.cats.length?'':'<div class="empty">No categories yet. Add one to get started.</div>')
    +'<button class="primary fab" data-a="addCat">+ Category</button>';
  }else if(view.p==='cat'){
@@ -215,7 +227,7 @@ function render(){
    +dd('backup','<b>Backup and devices</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 6.</p>');
+     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 7.</p>');
  }
 }
 
@@ -312,7 +324,7 @@ document.addEventListener('click',e=>{if(e.target.closest('.grip'))e.preventDefa
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const{a,c,t,n,i}=b.dataset,cat=c&&find(c),L=t&&locT(t),tab=L&&L.t,pt=cat&&t?(pathTo(cat.tabs,t)||[]):[];
- if(view.p==='settings'){if(c)openIds.add(c);pt.forEach(i=>openIds.add(i))}
+ if(view.p==='settings'||view.p==='home'){if(c)openIds.add(c);pt.forEach(i=>openIds.add(i))}
  if(a==='home'){view={p:'home'};q='';$('#q').value=''}
  else if(a==='cat')view={p:'cat',c,path:[]};
  else if(a==='tab')view={p:'cat',c,path:pt};
