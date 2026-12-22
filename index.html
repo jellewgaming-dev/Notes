@@ -55,6 +55,9 @@ kbd{display:inline-block;margin:6px 4px 0 0;padding:3px 9px;font:600 14px ui-mon
 .cnt{margin-left:auto;color:var(--mute);font-size:14px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px}
 .s-note{padding:6px 0;border-top:1px solid var(--line)}
+.catrow{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding-left:4px}
+.catrow .cat{border:0;background:transparent;flex:1}
+.note .si{background:transparent;border:0;padding:4px 0;margin:0}
 .grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 8px;color:var(--mute);font-size:20px;line-height:1}
 .dragging{opacity:.4}
 .mark-before{box-shadow:0 -3px 0 var(--acc)}.mark-after{box-shadow:0 3px 0 var(--acc)}
@@ -89,10 +92,9 @@ textarea{min-height:110px;resize:vertical}
 <dialog id="dlg">
  <form id="nf">
   <b id="dt">Note</b>
-  <label>Type<select id="f-type"><option value="note">Note or shortcut</option><option value="recipe">Recipe</option></select></label>
   <label>Title<input id="f-title" required maxlength="120"></label>
-  <label id="l-keys">Keys (optional, e.g. Cmd+Shift+T)<input id="f-keys" maxlength="80"></label>
-  <label id="l-ing">Ingredients (one per line)<textarea id="f-ing"></textarea></label>
+  <label>Keys (optional, e.g. Cmd+Shift+T)<input id="f-keys" maxlength="80"></label>
+  <label>Checklist items (optional, one per line)<textarea id="f-ing"></textarea></label>
   <label>Text or steps (optional)<textarea id="f-text"></textarea></label>
   <div class="row" style="margin-top:14px;justify-content:flex-end">
    <button type="button" class="ghost" id="cancel">Cancel</button>
@@ -119,22 +121,31 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const N=(title,keys='',text='')=>({id:uid(),title,keys,text});
 const T=(name,notes=[],tabs=[])=>({id:uid(),name,notes,tabs});
 const C=(name,tabs)=>({id:uid(),name,tabs});
-function seed(){return{shop:[],cats:[
+function seed(){return{cats:[
  C('macOS',[T('Screenshots',[N('Capture a selection','Cmd+Shift+4'),N('Capture the whole screen','Cmd+Shift+3')]),T('Windows',[N('Switch app','Cmd+Tab'),N('Quit app','Cmd+Q')])]),
  C('Windows',[T('Windows',[N('Show desktop','Win+D'),N('Switch app','Alt+Tab'),N('Screenshot tool','Win+Shift+S')])]),
  C('Chrome',[T('Tabs',[N('New tab','Cmd/Ctrl+T'),N('Reopen closed tab','Cmd/Ctrl+Shift+T')])]),
- C('Recipes',[T('Dinner',[{...N('Pancakes','','Mix, rest for 10 minutes, then fry.'),type:'recipe',ing:'250 g flour\n2 eggs\n500 ml milk\n1 pinch of salt'}])]),
+ C('Recipes',[T('Dinner',[{...N('Pancakes','','Mix, rest for 10 minutes, then fry.'),list:['250 g flour','2 eggs','500 ml milk','1 pinch of salt'].map(x=>({id:uid(),text:x,done:false}))}])]),
  C('Laws',[T('Example',[N('Example note','','Add your own articles here, with a source link, for example the article number and a short excerpt.')])])
 ]}}
-const nn=n=>({id:uid(),title:String(n.title||'Untitled'),keys:String(n.keys||''),text:String(n.text||''),...(n.type==='recipe'?{type:'recipe',ing:String(n.ing||'')}:{})});
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const mkList=a=>(Array.isArray(a)?a:[]).map(x=>({id:uid(),text:String((x&&x.text)||'').trim(),done:!!(x&&x.done)})).filter(x=>x.text);
+const nn=n=>{const list=mkList(n.type==='recipe'&&!n.list?lines(n.ing).map(x=>({text:x})):n.list);return{id:uid(),title:String(n.title||'Untitled'),keys:String(n.keys||''),text:String(n.text||''),...(list.length?{list}:{})}};
 const nt=t=>({id:uid(),name:String(t.name||'General'),notes:(Array.isArray(t.notes)?t.notes:[]).map(nn),tabs:(Array.isArray(t.tabs)?t.tabs:[]).map(nt)});
 const norm=cats=>(Array.isArray(cats)?cats:[]).map(c=>({id:uid(),name:String(c.name||'Untitled'),tabs:(Array.isArray(c.tabs)?c.tabs:[]).map(nt)}));
-const normShop=a=>(Array.isArray(a)?a:[]).map(x=>({id:uid(),text:String((x&&x.text)||'').trim(),done:!!(x&&x.done)})).filter(x=>x.text);
-function fix(list){list.forEach(t=>{t.tabs=Array.isArray(t.tabs)?t.tabs:[];t.notes=Array.isArray(t.notes)?t.notes:[];fix(t.tabs)})}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.cats)){d.shop=Array.isArray(d.shop)?d.shop:[];d.cats.forEach(c=>{c.tabs=Array.isArray(c.tabs)?c.tabs:[];fix(c.tabs)});return d}}catch(e){}return seed()}
+function fix(list){list.forEach(t=>{t.tabs=Array.isArray(t.tabs)?t.tabs:[];t.notes=Array.isArray(t.notes)?t.notes:[];t.notes.forEach(n=>{if(n.type==='recipe'){if(!n.list)n.list=mkList(lines(n.ing).map(x=>({text:x})));delete n.type;delete n.ing}});fix(t.tabs)})}
+function shopToNote(store,items){
+ let c=store.cats.find(x=>x.name.toLowerCase()==='recipes');if(!c){c=C('Recipes',[]);store.cats.push(c)}
+ let t=c.tabs[0];if(!t){t=T('General');c.tabs.push(t)}
+ const ex=t.notes.find(x=>x.title==='Shopping list');
+ if(ex){const l=ex.list||[];ex.list=[...l,...items.filter(x=>!l.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))]}
+ else t.notes.push({id:uid(),title:'Shopping list',keys:'',text:'',list:items});
+}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.cats)){d.cats.forEach(c=>{c.tabs=Array.isArray(c.tabs)?c.tabs:[];fix(c.tabs)});const sh=mkList(d.shop);delete d.shop;if(sh.length)shopToNote(d,sh);return d}}catch(e){}return seed()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Storage may be full or blocked.')}}
 let S=load(),view={p:'home'},q='',mode='merge';
 const openIds=new Set();
+save();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){d.open?openIds.add(d.dataset.id):openIds.delete(d.dataset.id)}},true);
 
 const find=id=>S.cats.find(c=>c.id===id);
@@ -145,15 +156,13 @@ function resolve(c,path){let list=c.tabs;const out=[];for(const id of path){cons
 const cnt=tabs=>tabs.reduce((a,t)=>a+t.notes.length+cnt(t.tabs),0);
 function walk(tabs,pre,fn){tabs.forEach(t=>{const p=pre+' / '+t.name;t.notes.forEach(n=>fn(p,n));walk(t.tabs,p,fn)})}
 function findNote(id){let r=null;S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if(n.id===id)r=n}));return r}
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
-function addShop(v){const x=S.shop.find(y=>y.text.toLowerCase()===v.toLowerCase());if(x){x.done=false;return false}S.shop.push({id:uid(),text:v,done:false});return true}
 
 const kbds=k=>k?k.split('+').filter(x=>x.trim()).map(x=>'<kbd>'+esc(x.trim())+'</kbd>').join(''):'';
 function noteHTML(n,path,sortable){
- const lines=n.type==='recipe'?(n.ing||'').split('\n').map(x=>x.trim()).filter(Boolean):[];
- return `<div class="note${sortable?' sortable':''}" data-id="${n.id}"><div class="nh"><h3>${esc(n.title)}${n.type==='recipe'?'<span class="badge">Recipe</span>':''}</h3>${sortable?'<span class="grip" aria-label="Drag to reorder">⠿</span>':''}</div>`
+ const L=n.list||[],done=L.filter(x=>x.done).length;
+ return `<div class="note${sortable?' sortable':''}" data-id="${n.id}"><div class="nh"><h3>${esc(n.title)}</h3>${sortable?'<span class="grip" aria-label="Drag to reorder">⠿</span>':''}</div>`
  +(path?`<div class="path">${esc(path)}</div>`:'')+kbds(n.keys)
- +(lines.length?`<ul class="ing">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="ghost" data-a="toShop" data-n="${n.id}">+ Add to shopping list</button>`:'')
+ +(L.length?`<div class="chk">${L.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="chk" data-n="${n.id}" data-i="${x.id}" aria-label="Check off">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span></div>`).join('')}<div class="row" style="margin-top:6px"><span class="hint grow">${done}/${L.length} done</span><button class="ghost" data-a="chkReset" data-n="${n.id}">Uncheck all</button></div></div>`:'')
  +(n.text?`<p>${esc(n.text)}</p>`:'')+'</div>';
 }
 const dd=(id,label,body,sort)=>`<details class="dd${sort?' sortable':''}" data-id="${id}"${openIds.has(id)?' open':''}><summary>${label}</summary>${body}</details>`;
@@ -171,21 +180,15 @@ function render(){
  if(q.trim()){
   back.hidden=false;title.textContent='Search';
   const t=q.trim().toLowerCase(),r=[];
-  S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if((p+' '+n.title+' '+n.keys+' '+n.text+' '+(n.ing||'')).toLowerCase().includes(t))r.push([p,n])}));
+  S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if((p+' '+n.title+' '+n.keys+' '+n.text+' '+(n.list||[]).map(x=>x.text).join(' ')).toLowerCase().includes(t))r.push([p,n])}));
   el.innerHTML=r.length?r.map(([p,n])=>noteHTML(n,p)).join(''):'<div class="empty">No notes match your search.</div>';return;
  }
  if(view.p==='home'){
   back.hidden=true;title.textContent='Quick Notes';
-  el.innerHTML='<div class="grid"><button class="cat" data-a="shop"><b>Shopping list</b><span>'+S.shop.filter(x=>!x.done).length+' to buy</span></button>'
-   +S.cats.map(c=>`<button class="cat" data-a="cat" data-c="${c.id}"><b>${esc(c.name)}</b><span>${cnt(c.tabs)} notes</span></button>`).join('')+'</div>'
+  el.innerHTML='<div class="grid list" data-kind="cat" data-owner="root">'
+   +S.cats.map(c=>`<div class="catrow sortable" data-id="${c.id}"><span class="grip" aria-label="Drag to reorder">⠿</span><button class="cat" data-a="cat" data-c="${c.id}"><b>${esc(c.name)}</b><span>${cnt(c.tabs)} notes</span></button></div>`).join('')+'</div>'
    +(S.cats.length?'':'<div class="empty">No categories yet. Add one to get started.</div>')
    +'<button class="primary fab" data-a="addCat">+ Category</button>';
- }else if(view.p==='shop'){
-  back.hidden=false;title.textContent='Shopping list';
-  const items=[...S.shop.filter(x=>!x.done),...S.shop.filter(x=>x.done)];
-  el.innerHTML='<div class="row" style="margin-top:6px"><input id="shopin" class="grow" placeholder="Add an item" style="margin:0"><button class="primary" data-a="shopAdd">Add</button></div>'
-   +(items.length?items.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="shopTog" data-n="${x.id}" aria-label="Check off">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span><button class="ghost" data-a="shopDel" data-n="${x.id}" aria-label="Remove">✕</button></div>`).join(''):'<div class="empty">Your shopping list is empty. Open a recipe and tap "Add to shopping list".</div>')
-   +(items.length?'<div class="row" style="margin-top:14px"><button class="ghost" data-a="shopClean">Remove checked</button><button class="ghost del" data-a="shopClear">Clear all</button></div>':'');
  }else if(view.p==='cat'){
   const c=find(view.c);if(!c){view={p:'home'};return render()}
   let chain=resolve(c,view.path||[]);if(!chain.length&&c.tabs.length)chain=[c.tabs[0]];
@@ -196,40 +199,38 @@ function render(){
    +(last?`<div class="list" data-kind="note" data-owner="${last.id}">${last.notes.map(n=>noteHTML(n,'',true)).join('')}</div>`+(last.notes.length?'':'<div class="empty">No notes in this tab yet.</div>')+`<button class="primary fab" data-a="addNote" data-c="${c.id}" data-t="${last.id}">+ Note</button>`:'<div class="empty">Add a tab to start adding notes.</div>');
  }else{
   back.hidden=false;title.textContent='Settings';
-  el.innerHTML=S.cats.map(c=>{const ci=` data-c="${c.id}"`;
-   return dd(c.id,`<b>${esc(c.name)}</b><span class="cnt">${c.tabs.length} tabs</span>`,
+  el.innerHTML='<div class="list" data-kind="cat" data-owner="root">'+S.cats.map(c=>{const ci=` data-c="${c.id}"`;
+   return dd(c.id,`<span class="grip" aria-label="Drag to reorder">⠿</span><b>${esc(c.name)}</b><span class="cnt">${c.tabs.length} tabs</span>`,
     `<div class="acts">${bt('renCat','Rename',ci)}${bt('addTab','+ Tab',ci)}${bt('delCat','Delete',ci,'ghost del')}</div>`
-    +`<div class="list" data-kind="tab" data-owner="${c.id}">${c.tabs.map(t=>tabDD(t,ci)).join('')}</div>`)}).join('')
+    +`<div class="list" data-kind="tab" data-owner="${c.id}">${c.tabs.map(t=>tabDD(t,ci)).join('')}</div>`,true)}).join('')+'</div>'
    +`<div class="acts" style="margin-top:12px">${bt('addCat','+ Category','','primary')}</div>`
    +dd('backup','<b>Backup and devices</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">Notes and the shopping list are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 4.</p>');
+     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 5.</p>');
  }
 }
 
 let editing=null;
-const typeUI=()=>{const r=$('#f-type').value==='recipe';$('#l-ing').hidden=!r;$('#l-keys').hidden=r};
-$('#f-type').onchange=typeUI;
 function openNote(t,n){
  const L=locT(t);if(!L)return;const note=n?L.t.notes.find(x=>x.id===n):null;
  editing={t,n};$('#dt').textContent=note?'Edit note':'New note';
- $('#f-type').value=note&&note.type==='recipe'?'recipe':'note';
- $('#f-title').value=note?note.title:'';$('#f-keys').value=note?note.keys:'';$('#f-ing').value=note?(note.ing||''):'';$('#f-text').value=note?note.text:'';
- typeUI();$('#dlg').showModal();
+ $('#f-title').value=note?note.title:'';$('#f-keys').value=note?note.keys:'';$('#f-ing').value=note?(note.list||[]).map(x=>x.text).join('\n'):'';$('#f-text').value=note?note.text:'';
+ $('#dlg').showModal();
 }
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#nf').onsubmit=e=>{e.preventDefault();
  const L=locT(editing.t),title=$('#f-title').value.trim();if(!L||!title)return;
- const rec=$('#f-type').value==='recipe';
  let o=editing.n?L.t.notes.find(x=>x.id===editing.n):null;
  if(!o){o={id:uid()};L.t.notes.push(o)}
- Object.assign(o,{title,keys:rec?'':$('#f-keys').value.trim(),text:$('#f-text').value.trim()});
- if(rec){o.type='recipe';o.ing=$('#f-ing').value.trim()}else{delete o.type;delete o.ing}
+ const old=o.list||[],list=lines($('#f-ing').value).map(x=>{const m=old.find(y=>y.text===x);return{id:m?m.id:uid(),text:x,done:m?m.done:false}});
+ Object.assign(o,{title,keys:$('#f-keys').value.trim(),text:$('#f-text').value.trim()});
+ if(list.length)o.list=list;else delete o.list;
+ delete o.type;delete o.ing;
  $('#dlg').close();save();render();
 };
 
-const dump=()=>JSON.stringify({app:'quicknotes',version:2,cats:S.cats,shop:S.shop},null,2);
+const dump=()=>JSON.stringify({app:'quicknotes',version:3,cats:S.cats},null,2);
 async function exportFile(){
  const name='quicknotes-'+new Date().toISOString().slice(0,10)+'.txt',file=new File([dump()],name,{type:'text/plain'});
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -248,16 +249,16 @@ function textBox(kind){
 }
 function mergeTabs(dst,src){src.forEach(it=>{
  const t=dst.find(x=>x.name.toLowerCase()===it.name.toLowerCase());if(!t){dst.push(it);return}
- it.notes.forEach(n=>{if(!t.notes.some(x=>x.title===n.title&&x.keys===n.keys&&x.text===n.text&&(x.ing||'')===(n.ing||'')))t.notes.push(n)});
+ it.notes.forEach(n=>{if(!t.notes.some(x=>x.title===n.title&&x.keys===n.keys&&x.text===n.text&&JSON.stringify((x.list||[]).map(z=>z.text))===JSON.stringify((n.list||[]).map(z=>z.text))))t.notes.push(n)});
  mergeTabs(t.tabs,it.tabs);
 })}
 function merge(cats){cats.forEach(ic=>{const c=S.cats.find(x=>x.name.toLowerCase()===ic.name.toLowerCase());if(!c){S.cats.push(ic);return}mergeTabs(c.tabs,ic.tabs)})}
 function applyImport(text,m){
  try{
   const d=JSON.parse(text);if(!d||!Array.isArray(d.cats))throw 0;
-  const cats=norm(d.cats),shop=normShop(d.shop);
-  if(m==='replace'){if(!confirm('Replace all notes on this device?'))return false;S={cats,shop:Array.isArray(d.shop)?shop:S.shop}}
-  else{merge(cats);shop.forEach(x=>{if(!S.shop.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))S.shop.push(x)})}
+  const nx={cats:norm(d.cats)},shop=mkList(d.shop);
+  if(m==='replace'){if(!confirm('Replace all notes on this device?'))return false;if(shop.length)shopToNote(nx,shop);S={cats:nx.cats}}
+  else{merge(nx.cats);if(shop.length)shopToNote(S,shop)}
   save();render();alert('Import finished.');return true;
  }catch(err){alert('This is not a valid Quick Notes export.');return false}
 }
@@ -274,7 +275,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 /* drag to reorder (works with touch and mouse) */
 let drag=null;
 const clearMarks=()=>document.querySelectorAll('.mark-before,.mark-after').forEach(x=>x.classList.remove('mark-before','mark-after'));
-function listArr(kind,owner){const c=find(owner);if(c)return kind==='tab'?c.tabs:null;const l=locT(owner);return l?(kind==='tab'?l.t.tabs:l.t.notes):null}
+function listArr(kind,owner){if(owner==='root')return kind==='cat'?S.cats:null;const c=find(owner);if(c)return kind==='tab'?c.tabs:null;const l=locT(owner);return l?(kind==='tab'?l.t.tabs:l.t.notes):null}
 document.addEventListener('pointerdown',e=>{
  const g=e.target.closest('.grip');if(!g)return;
  const item=g.closest('.sortable');if(!item||!item.parentElement.dataset.kind)return;
@@ -300,16 +301,14 @@ document.addEventListener('pointerup',()=>endDrag(true));
 document.addEventListener('pointercancel',()=>endDrag(false));
 document.addEventListener('click',e=>{if(e.target.closest('.grip'))e.preventDefault()},true);
 
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shopin'){const b=document.querySelector('[data-a=shopAdd]');b&&b.click()}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
- const{a,c,t,n}=b.dataset,cat=c&&find(c),L=t&&locT(t),tab=L&&L.t,pt=cat&&t?(pathTo(cat.tabs,t)||[]):[];
+ const{a,c,t,n,i}=b.dataset,cat=c&&find(c),L=t&&locT(t),tab=L&&L.t,pt=cat&&t?(pathTo(cat.tabs,t)||[]):[];
  if(view.p==='settings'){if(c)openIds.add(c);pt.forEach(i=>openIds.add(i))}
  if(a==='home'){view={p:'home'};q='';$('#q').value=''}
  else if(a==='cat')view={p:'cat',c,path:[]};
  else if(a==='tab')view={p:'cat',c,path:pt};
  else if(a==='settings'){view={p:'settings'};q='';$('#q').value=''}
- else if(a==='shop'){view={p:'shop'};q='';$('#q').value=''}
  else if(a==='addCat'){const v=(prompt('Category name')||'').trim();if(v)S.cats.push(C(v,[T('General')]))}
  else if(a==='renCat'){const v=(prompt('Category name',cat.name)||'').trim();if(v)cat.name=v}
  else if(a==='delCat'){if(confirm('Delete category "'+cat.name+'" and everything in it?'))S.cats=S.cats.filter(x=>x.id!==c)}
@@ -319,19 +318,15 @@ document.addEventListener('click',e=>{
  else if(a==='addNote')return openNote(t);
  else if(a==='editNote')return openNote(t,n);
  else if(a==='delNote'){if(confirm('Delete this note?'))tab.notes=tab.notes.filter(x=>x.id!==n)}
- else if(a==='toShop'){const nb=findNote(n);if(!nb)return;const ls=(nb.ing||'').split('\n').map(x=>x.trim()).filter(Boolean);let add=0;ls.forEach(l=>{if(addShop(l))add++});save();toast(add+' new of '+ls.length+' added to shopping list');return}
- else if(a==='shopAdd'){const v=$('#shopin').value.trim();if(v)addShop(v);save();render();const j=$('#shopin');if(j)j.focus();return}
- else if(a==='shopTog'){const x=S.shop.find(y=>y.id===n);if(x)x.done=!x.done;save();render();return}
- else if(a==='shopDel'){S.shop=S.shop.filter(y=>y.id!==n);save();render();return}
- else if(a==='shopClean'){S.shop=S.shop.filter(y=>!y.done);save();render();return}
- else if(a==='shopClear'){if(confirm('Remove all items from the shopping list?')){S.shop=[];save();render()}return}
+ else if(a==='chk'){const nb=findNote(n),x=nb&&(nb.list||[]).find(y=>y.id===i);if(x)x.done=!x.done;save();render();return}
+ else if(a==='chkReset'){const nb=findNote(n);if(nb&&nb.list)nb.list.forEach(x=>x.done=false);save();render();return}
  else if(a==='export')return exportFile();
  else if(a==='copyTxt')return textBox('copy');
  else if(a==='impTxt')return textBox('paste');
  else if(a==='impMerge'){mode='merge';return $('#file').click()}
  else if(a==='impReplace'){mode='replace';return $('#file').click()}
  save();render();
- if(['home','cat','tab','settings','shop'].includes(a))window.scrollTo(0,0);
+ if(['home','cat','tab','settings'].includes(a))window.scrollTo(0,0);
 });
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
 render();
