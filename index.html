@@ -137,13 +137,7 @@ function applyLang(){
 const N=(title,keys='',text='')=>({id:uid(),title,keys,text});
 const T=(name,notes=[],tabs=[])=>({id:uid(),name,notes,tabs});
 const C=(name,tabs)=>({id:uid(),name,tabs});
-function seed(){return{cats:[
- C('macOS',[T('Screenshots',[N('Capture a selection','Cmd+Shift+4'),N('Capture the whole screen','Cmd+Shift+3')]),T('Windows',[N('Switch app','Cmd+Tab'),N('Quit app','Cmd+Q')])]),
- C('Windows',[T('Windows',[N('Show desktop','Win+D'),N('Switch app','Alt+Tab'),N('Screenshot tool','Win+Shift+S')])]),
- C('Chrome',[T('Tabs',[N('New tab','Cmd/Ctrl+T'),N('Reopen closed tab','Cmd/Ctrl+Shift+T')])]),
- C('Recipes',[T('Dinner',[{...N('Pancakes','','Mix, rest for 10 minutes, then fry.'),list:['250 g flour','2 eggs','500 ml milk','1 pinch of salt'].map(x=>({id:uid(),text:x,done:false}))}])]),
- C('Laws',[T('Example',[N('Example note','','Add your own articles here, with a source link, for example the article number and a short excerpt.')])])
-]}}
+function seed(){return{cats:[]}}
 const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const mkList=a=>(Array.isArray(a)?a:[]).map(x=>({id:uid(),text:String((x&&x.text)||'').trim(),done:!!(x&&x.done)})).filter(x=>x.text);
 const nn=n=>{const list=mkList(n.type==='recipe'&&!n.list?lines(n.ing).map(x=>({text:x})):n.list);return{id:uid(),title:String(n.title||'Untitled'),keys:String(n.keys||''),text:String(n.text||''),...(list.length?{list}:{})}};
@@ -228,7 +222,7 @@ function render(){
    +dd('backup','<b>'+tr('Backup and devices')+'</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">'+tr('Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.')+' '+tr('App version')+' 10.</p>');
+     +'<p class="hint">'+tr('Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.')+' '+tr('App version')+' 11.</p>');
  }
 }
 
