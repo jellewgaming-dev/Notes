@@ -184,7 +184,7 @@ function noteHTML(n,path,sortable){
  +(path?`<div class="path">${esc(path)}</div>`:'')+kbds(n.keys)
  +(L.length?`<div class="chk">${L.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="chk" data-n="${n.id}" data-i="${x.id}" aria-label="${tr('Check off')}">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span></div>`).join('')}</div>`:'')
  +(n.text?`<p>${esc(n.text)}</p>`:'')
- +`<div class="foot">${L.length?`<span class="hint grow">${done}/${L.length} ${tr('done')}</span><button class="ghost" data-a="chkAll" data-n="${n.id}">${tr(done===L.length?'Uncheck all':'Check all')}</button>`:'<span class="grow"></span>'}<button class="ghost" data-a="editNote" data-n="${n.id}" aria-label="${tr('Edit note')}">✏️</button></div></details>`;
+ +`<div class="foot">${L.length?`<span class="hint grow">${done}/${L.length} ${tr('done')}</span><button class="ghost" data-a="chkAll" data-n="${n.id}">${tr(done===L.length?'Uncheck all':'Check all')}</button>`:'<span class="grow"></span>'}<button class="ghost" data-a="editNote" data-n="${n.id}" aria-label="${tr('Edit note')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button></div></details>`;
 }
 const dd=(id,label,body,sort)=>`<details class="dd${sort?' sortable':''}" data-id="${id}"${openIds.has(id)?' open':''}><summary>${label}</summary>${body}</details>`;
 const bt=(a,txt,ids,cls='ghost')=>`<button class="${cls}" data-a="${a}"${ids}>${tr(txt)}</button>`;
@@ -240,7 +240,7 @@ function render(){
    +dd('backup','<b>'+tr('Backup and devices')+'</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">'+tr('Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.')+' '+tr('App version')+' 8.</p>');
+     +'<p class="hint">'+tr('Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.')+' '+tr('App version')+' 9.</p>');
  }
 }
 
