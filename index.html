@@ -63,6 +63,7 @@ kbd{display:inline-block;margin:6px 4px 0 0;padding:3px 9px;font:600 14px ui-mon
 .catrow{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding-left:4px}
 .catrow .cat{border:0;background:transparent;flex:1}
 .note .si{background:transparent;border:0;padding:4px 0;margin:0}
+.foot{display:flex;align-items:center;gap:6px;margin-top:8px}
 .grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 8px;color:var(--mute);font-size:20px;line-height:1}
 .dragging{opacity:.4}
 .mark-before{box-shadow:0 -3px 0 var(--acc)}.mark-after{box-shadow:0 3px 0 var(--acc)}
@@ -89,7 +90,7 @@ textarea{min-height:110px;resize:vertical}
   <h1 id="title">Quick Notes</h1>
   <button class="ic" data-a="settings" aria-label="Settings">⚙</button>
  </div>
- <input id="q" type="search" placeholder="Search all notes" autocomplete="off">
+ <input id="q" type="search" data-trp="Search all notes" placeholder="Search all notes" autocomplete="off">
 </header>
 <main id="app"></main>
 </div>
@@ -97,13 +98,13 @@ textarea{min-height:110px;resize:vertical}
 <dialog id="dlg">
  <form id="nf">
   <b id="dt">Note</b>
-  <label>Title<input id="f-title" required maxlength="120"></label>
-  <label>Keys (optional, e.g. Cmd+Shift+T)<input id="f-keys" maxlength="80"></label>
-  <label>Checklist items (optional, one per line)<textarea id="f-ing"></textarea></label>
-  <label>Text or steps (optional)<textarea id="f-text"></textarea></label>
+  <label><span data-tr>Title</span><input id="f-title" required maxlength="120"></label>
+  <label><span data-tr>Keys (optional, e.g. Cmd+Shift+T)</span><input id="f-keys" maxlength="80"></label>
+  <label><span data-tr>Checklist items (optional, one per line)</span><textarea id="f-ing"></textarea></label>
+  <label><span data-tr>Text or steps (optional)</span><textarea id="f-text"></textarea></label>
   <div class="row" style="margin-top:14px;justify-content:flex-end">
-   <button type="button" class="ghost" id="cancel">Cancel</button>
-   <button class="primary" type="submit">Save note</button>
+   <button type="button" class="ghost" id="cancel" data-tr>Cancel</button>
+   <button class="primary" type="submit" data-tr>Save note</button>
   </div>
  </form>
 </dialog>
@@ -111,10 +112,10 @@ textarea{min-height:110px;resize:vertical}
  <b id="tt"></b>
  <textarea id="tx" style="min-height:220px" spellcheck="false"></textarea>
  <div class="row" style="margin-top:14px;justify-content:flex-end">
-  <button type="button" class="ghost" id="tclose">Close</button>
-  <button type="button" class="primary" id="tcopy">Copy</button>
-  <button type="button" class="ghost" id="tm">Import and merge</button>
-  <button type="button" class="ghost" id="tr">Import and replace</button>
+  <button type="button" class="ghost" id="tclose" data-tr>Close</button>
+  <button type="button" class="primary" id="tcopy" data-tr>Copy</button>
+  <button type="button" class="ghost" id="tm" data-tr>Import and merge</button>
+  <button type="button" class="ghost" id="tr" data-tr>Import and replace</button>
  </div>
 </dialog>
 <input type="file" id="file" hidden>
@@ -123,6 +124,16 @@ const KEY='quicknotes.v1';
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NL={'Search all notes':'Zoek in alle notities','Search':'Zoeken','No notes match your search.':'Geen notities gevonden.','notes':'notities','tabs':'tabs','No tabs yet. Tap + Tab to add one.':'Nog geen tabs. Tik op + Tab om er een toe te voegen.','No categories yet. Add one to get started.':'Nog geen categorieën. Voeg er een toe om te beginnen.','+ Category':'+ Categorie','+ Tab':'+ Tab','+ Subtab':'+ Subtab','+ Note':'+ Notitie','Open':'Open','Rename':'Hernoem','Delete':'Verwijder','Edit':'Bewerk','Edit note':'Notitie bewerken','New note':'Nieuwe notitie','Settings':'Instellingen','No notes in this tab yet.':'Nog geen notities in deze tab.','Add a tab to start adding notes.':'Voeg een tab toe om notities te maken.','Check all':'Alles aanvinken','Uncheck all':'Alles uitvinken','done':'klaar','Backup and devices':'Back-up en apparaten','Export notes':'Notities exporteren','Import and merge':'Importeren en samenvoegen','Import and replace':'Importeren en vervangen','Copy notes as text':'Notities kopiëren als tekst','Import from pasted text':'Importeren uit geplakte tekst','Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.':'Notities worden alleen op dit apparaat bewaard. Exporteer of kopieer ze om ze naar een ander apparaat te verplaatsen, en doe dit regelmatig als back-up.','App version':'App-versie','Drag to reorder':'Sleep om te herschikken','Check off':'Afvinken','Back':'Terug','Category name':'Naam van categorie','Tab name':'Naam van tab','Subtab name':'Naam van subtab','Delete category "{0}" and everything in it?':'Categorie "{0}" en alles erin verwijderen?','Delete tab "{0}" with its subtabs and notes?':'Tab "{0}" met alle subtabs en notities verwijderen?','Delete this note?':'Deze notitie verwijderen?','Could not save. Storage may be full or blocked.':'Opslaan mislukt. De opslag is mogelijk vol of geblokkeerd.','Replace all notes on this device?':'Alle notities op dit apparaat vervangen?','Import finished.':'Importeren voltooid.','This is not a valid Quick Notes export.':'Dit is geen geldige Quick Notes-export.','Copied. Paste it into Notes, Messages or an email to send it to your other device.':'Gekopieerd. Plak het in Notities, Berichten of een e-mail om het naar je andere apparaat te sturen.','Select all the text and tap Copy in the menu that appears.':'Selecteer alle tekst en tik op Kopieer in het menu dat verschijnt.','Copy your notes as text':'Kopieer je notities als tekst','Paste exported notes here':'Plak hier de geëxporteerde notities','Title':'Titel','Keys (optional, e.g. Cmd+Shift+T)':'Toetsen (optioneel, bijv. Cmd+Shift+T)','Checklist items (optional, one per line)':'Checklist-items (optioneel, één per regel)','Text or steps (optional)':'Tekst of stappen (optioneel)','Cancel':'Annuleer','Save note':'Notitie opslaan','Close':'Sluit','Copy':'Kopieer'};
+let lang='en';try{lang=localStorage.getItem('quicknotes.lang')==='nl'?'nl':'en'}catch(e){}
+const tr=(s,...a)=>{let r=(lang==='nl'&&NL[s])||s;a.forEach((v,i)=>{r=r.replace('{'+i+'}',v)});return r};
+function applyLang(){
+ document.documentElement.lang=lang;
+ document.querySelectorAll('[data-tr]').forEach(e=>{if(!e.dataset.en)e.dataset.en=e.textContent;e.textContent=tr(e.dataset.en)});
+ document.querySelectorAll('[data-trp]').forEach(e=>{e.placeholder=tr(e.dataset.trp)});
+ $('#back').setAttribute('aria-label',tr('Back'));
+}
+
 const N=(title,keys='',text='')=>({id:uid(),title,keys,text});
 const T=(name,notes=[],tabs=[])=>({id:uid(),name,notes,tabs});
 const C=(name,tabs)=>({id:uid(),name,tabs});
@@ -147,7 +158,7 @@ function shopToNote(store,items){
  else t.notes.push({id:uid(),title:'Shopping list',keys:'',text:'',list:items});
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.cats)){d.cats.forEach(c=>{c.tabs=Array.isArray(c.tabs)?c.tabs:[];fix(c.tabs)});const sh=mkList(d.shop);delete d.shop;if(sh.length)shopToNote(d,sh);return d}}catch(e){}return seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Storage may be full or blocked.')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert(tr('Could not save. Storage may be full or blocked.'))}}
 let S=load(),view={p:'home'},q='',mode='merge';
 const openIds=new Set();
 save();
@@ -163,29 +174,31 @@ function pathTo(list,id){for(const t of list){if(t.id===id)return[t.id];const p=
 function resolve(c,path){let list=c.tabs;const out=[];for(const id of path){const t=list.find(x=>x.id===id);if(!t)break;out.push(t);list=t.tabs}return out}
 const cnt=tabs=>tabs.reduce((a,t)=>a+t.notes.length+cnt(t.tabs),0);
 function walk(tabs,pre,fn){tabs.forEach(t=>{const p=pre+' / '+t.name;t.notes.forEach(n=>fn(p,n));walk(t.tabs,p,fn)})}
+function tabOfNote(id){let r=null;const w=l=>l.forEach(t=>{if(t.notes.some(x=>x.id===id))r=t.id;w(t.tabs)});S.cats.forEach(c=>w(c.tabs));return r}
 function findNote(id){let r=null;S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if(n.id===id)r=n}));return r}
 
 const kbds=k=>k?k.split('+').filter(x=>x.trim()).map(x=>'<kbd>'+esc(x.trim())+'</kbd>').join(''):'';
 function noteHTML(n,path,sortable){
  const L=n.list||[],done=L.filter(x=>x.done).length;
- return `<details class="note${sortable?' sortable':''}" data-id="${n.id}" data-nid="${n.id}"${closed.has(n.id)?'':' open'}><summary><span class="nt">${esc(n.title)}</span>${L.length?`<span class="cnt">${done}/${L.length}</span>`:''}${sortable?'<span class="grip" aria-label="Drag to reorder">⠿</span>':''}</summary>`
+ return `<details class="note${sortable?' sortable':''}" data-id="${n.id}" data-nid="${n.id}"${closed.has(n.id)?'':' open'}><summary><span class="nt">${esc(n.title)}</span>${L.length?`<span class="cnt">${done}/${L.length}</span>`:''}${sortable?`<span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span>`:''}</summary>`
  +(path?`<div class="path">${esc(path)}</div>`:'')+kbds(n.keys)
- +(L.length?`<div class="chk">${L.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="chk" data-n="${n.id}" data-i="${x.id}" aria-label="Check off">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span></div>`).join('')}<div class="row" style="margin-top:6px"><span class="hint grow">${done}/${L.length} done</span><button class="ghost" data-a="chkReset" data-n="${n.id}">Uncheck all</button></div></div>`:'')
- +(n.text?`<p>${esc(n.text)}</p>`:'')+'</details>';
+ +(L.length?`<div class="chk">${L.map(x=>`<div class="si${x.done?' done':''}"><button class="box${x.done?' on':''}" data-a="chk" data-n="${n.id}" data-i="${x.id}" aria-label="${tr('Check off')}">${x.done?'✓':''}</button><span class="t grow">${esc(x.text)}</span></div>`).join('')}</div>`:'')
+ +(n.text?`<p>${esc(n.text)}</p>`:'')
+ +`<div class="foot">${L.length?`<span class="hint grow">${done}/${L.length} ${tr('done')}</span><button class="ghost" data-a="chkAll" data-n="${n.id}">${tr(done===L.length?'Uncheck all':'Check all')}</button>`:'<span class="grow"></span>'}<button class="ghost" data-a="editNote" data-n="${n.id}" aria-label="${tr('Edit note')}">✏️</button></div></details>`;
 }
 const dd=(id,label,body,sort)=>`<details class="dd${sort?' sortable':''}" data-id="${id}"${openIds.has(id)?' open':''}><summary>${label}</summary>${body}</details>`;
-const bt=(a,txt,ids,cls='ghost')=>`<button class="${cls}" data-a="${a}"${ids}>${txt}</button>`;
+const bt=(a,txt,ids,cls='ghost')=>`<button class="${cls}" data-a="${a}"${ids}>${tr(txt)}</button>`;
 function tabDD(t,ci){
  const ti=ci+` data-t="${t.id}"`;
- return dd(t.id,`<span class="grip" aria-label="Drag to reorder">⠿</span>${esc(t.name)}<span class="cnt">${t.notes.length+cnt(t.tabs)} notes</span>`,
+ return dd(t.id,`<span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span>${esc(t.name)}<span class="cnt">${t.notes.length+cnt(t.tabs)} ${tr('notes')}</span>`,
   `<div class="acts">${bt('renTab','Rename',ti)}${bt('addTab','+ Subtab',ti)}${bt('addNote','+ Note',ti)}${bt('delTab','Delete',ti,'ghost del')}</div>`
   +`<div class="list" data-kind="tab" data-owner="${t.id}">${t.tabs.map(x=>tabDD(x,ci)).join('')}</div>`
-  +`<div class="list" data-kind="note" data-owner="${t.id}">${t.notes.map(n=>`<div class="s-note row sortable" data-id="${n.id}"><span class="grip" aria-label="Drag to reorder">⠿</span><span class="grow">${esc(n.title)}</span>${bt('editNote','Edit',ti+` data-n="${n.id}"`)}${bt('delNote','Delete',ti+` data-n="${n.id}"`,'ghost del')}</div>`).join('')}</div>`,true);
+  +`<div class="list" data-kind="note" data-owner="${t.id}">${t.notes.map(n=>`<div class="s-note row sortable" data-id="${n.id}"><span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span><span class="grow">${esc(n.title)}</span>${bt('editNote','Edit',ti+` data-n="${n.id}"`)}${bt('delNote','Delete',ti+` data-n="${n.id}"`,'ghost del')}</div>`).join('')}</div>`,true);
 }
 
 function tabHome(t,ci){
  const ti=ci+` data-t="${t.id}"`;
- return dd(t.id,`<span class="grip" aria-label="Drag to reorder">⠿</span>${esc(t.name)}<span class="cnt">${t.notes.length+cnt(t.tabs)} notes</span>`,
+ return dd(t.id,`<span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span>${esc(t.name)}<span class="cnt">${t.notes.length+cnt(t.tabs)} ${tr('notes')}</span>`,
   `<div class="acts">${bt('addNote','+ Note',ti)}${bt('addTab','+ Subtab',ti)}</div>`
   +`<div class="list" data-kind="tab" data-owner="${t.id}">${t.tabs.map(x=>tabHome(x,ci)).join('')}</div>`
   +`<div class="list" data-kind="note" data-owner="${t.id}">${t.notes.map(n=>noteHTML(n,'',true)).join('')}</div>`,true);
@@ -194,47 +207,47 @@ function tabHome(t,ci){
 function render(){
  const el=$('#app'),back=$('#back'),title=$('#title');
  if(q.trim()){
-  back.hidden=false;title.textContent='Search';
+  back.hidden=false;title.textContent=tr('Search');
   const t=q.trim().toLowerCase(),r=[];
   S.cats.forEach(c=>walk(c.tabs,c.name,(p,n)=>{if((p+' '+n.title+' '+n.keys+' '+n.text+' '+(n.list||[]).map(x=>x.text).join(' ')).toLowerCase().includes(t))r.push([p,n])}));
-  el.innerHTML=r.length?r.map(([p,n])=>noteHTML(n,p)).join(''):'<div class="empty">No notes match your search.</div>';return;
+  el.innerHTML=r.length?r.map(([p,n])=>noteHTML(n,p)).join(''):'<div class="empty">'+tr('No notes match your search.')+'</div>';return;
  }
  if(view.p==='home'){
   back.hidden=true;title.textContent='Quick Notes';
   el.innerHTML='<div class="list" data-kind="cat" data-owner="root">'
    +S.cats.map(c=>{const ci=` data-c="${c.id}"`;
-    return dd(c.id,`<span class="grip" aria-label="Drag to reorder">⠿</span><b>${esc(c.name)}</b><span class="cnt">${cnt(c.tabs)} notes</span>`,
+    return dd(c.id,`<span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span><b>${esc(c.name)}</b><span class="cnt">${cnt(c.tabs)} ${tr('notes')}</span>`,
      `<div class="acts">${bt('addTab','+ Tab',ci)}${bt('cat','Open',ci)}</div>`
      +`<div class="list" data-kind="tab" data-owner="${c.id}">${c.tabs.map(t=>tabHome(t,ci)).join('')}</div>`
-     +(c.tabs.length?'':'<div class="hint" style="padding-bottom:12px">No tabs yet. Tap + Tab to add one.</div>'),true)}).join('')+'</div>'
-   +(S.cats.length?'':'<div class="empty">No categories yet. Add one to get started.</div>')
-   +'<button class="primary fab" data-a="addCat">+ Category</button>';
+     +(c.tabs.length?'':'<div class="hint" style="padding-bottom:12px">'+tr('No tabs yet. Tap + Tab to add one.')+'</div>'),true)}).join('')+'</div>'
+   +(S.cats.length?'':'<div class="empty">'+tr('No categories yet. Add one to get started.')+'</div>')
+   +'<button class="primary fab" data-a="addCat">'+tr('+ Category')+'</button>';
  }else if(view.p==='cat'){
   const c=find(view.c);if(!c){view={p:'home'};return render()}
   let chain=resolve(c,view.path||[]);if(!chain.length&&c.tabs.length)chain=[c.tabs[0]];
   back.hidden=false;title.textContent=c.name;
-  const bar=(list,sel,parent)=>`<div class="tabs${parent?' sub':''}">`+list.map(t=>`<button class="tab${sel&&t.id===sel.id?' on':''}" data-a="tab" data-c="${c.id}" data-t="${t.id}">${esc(t.name)}</button>`).join('')+`<button class="tab add" data-a="addTab" data-c="${c.id}"${parent?` data-t="${parent.id}"`:''}>${parent?'+ Subtab':'+ Tab'}</button></div>`;
+  const bar=(list,sel,parent)=>`<div class="tabs${parent?' sub':''}">`+list.map(t=>`<button class="tab${sel&&t.id===sel.id?' on':''}" data-a="tab" data-c="${c.id}" data-t="${t.id}">${esc(t.name)}</button>`).join('')+`<button class="tab add" data-a="addTab" data-c="${c.id}"${parent?` data-t="${parent.id}"`:''}>${tr(parent?'+ Subtab':'+ Tab')}</button></div>`;
   const last=chain[chain.length-1];
   el.innerHTML=bar(c.tabs,chain[0],null)+chain.map((t,i)=>bar(t.tabs,chain[i+1],t)).join('')
-   +(last?`<div class="list" data-kind="note" data-owner="${last.id}">${last.notes.map(n=>noteHTML(n,'',true)).join('')}</div>`+(last.notes.length?'':'<div class="empty">No notes in this tab yet.</div>')+`<button class="primary fab" data-a="addNote" data-c="${c.id}" data-t="${last.id}">+ Note</button>`:'<div class="empty">Add a tab to start adding notes.</div>');
+   +(last?`<div class="list" data-kind="note" data-owner="${last.id}">${last.notes.map(n=>noteHTML(n,'',true)).join('')}</div>`+(last.notes.length?'':'<div class="empty">'+tr('No notes in this tab yet.')+'</div>')+`<button class="primary fab" data-a="addNote" data-c="${c.id}" data-t="${last.id}">${tr('+ Note')}</button>`:'<div class="empty">'+tr('Add a tab to start adding notes.')+'</div>');
  }else{
-  back.hidden=false;title.textContent='Settings';
-  el.innerHTML='<div class="list" data-kind="cat" data-owner="root">'+S.cats.map(c=>{const ci=` data-c="${c.id}"`;
-   return dd(c.id,`<span class="grip" aria-label="Drag to reorder">⠿</span><b>${esc(c.name)}</b><span class="cnt">${c.tabs.length} tabs</span>`,
+  back.hidden=false;title.textContent=tr('Settings');
+  el.innerHTML=`<div class="acts" style="margin-top:6px"><button class="ghost" data-a="lang">🌐 ${lang==='nl'?'Taal: Nederlands (tik voor English)':'Language: English (tap for Nederlands)'}</button></div>`+'<div class="list" data-kind="cat" data-owner="root">'+S.cats.map(c=>{const ci=` data-c="${c.id}"`;
+   return dd(c.id,`<span class="grip" aria-label="${tr('Drag to reorder')}">⠿</span><b>${esc(c.name)}</b><span class="cnt">${c.tabs.length} ${tr('tabs')}</span>`,
     `<div class="acts">${bt('renCat','Rename',ci)}${bt('addTab','+ Tab',ci)}${bt('delCat','Delete',ci,'ghost del')}</div>`
     +`<div class="list" data-kind="tab" data-owner="${c.id}">${c.tabs.map(t=>tabDD(t,ci)).join('')}</div>`,true)}).join('')+'</div>'
    +`<div class="acts" style="margin-top:12px">${bt('addCat','+ Category','','primary')}</div>`
-   +dd('backup','<b>Backup and devices</b>',
+   +dd('backup','<b>'+tr('Backup and devices')+'</b>',
      `<div class="acts">${bt('export','Export notes','','primary')}${bt('impMerge','Import and merge','')}${bt('impReplace','Import and replace','')}</div>`
      +`<div class="acts">${bt('copyTxt','Copy notes as text','')}${bt('impTxt','Import from pasted text','')}</div>`
-     +'<p class="hint">Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup. App version 7.</p>');
+     +'<p class="hint">'+tr('Notes are stored on this device only. Export or copy them to move them to another device, and do it regularly as a backup.')+' '+tr('App version')+' 8.</p>');
  }
 }
 
 let editing=null;
 function openNote(t,n){
  const L=locT(t);if(!L)return;const note=n?L.t.notes.find(x=>x.id===n):null;
- editing={t,n};$('#dt').textContent=note?'Edit note':'New note';
+ editing={t,n};$('#dt').textContent=tr(note?'Edit note':'New note');
  $('#f-title').value=note?note.title:'';$('#f-keys').value=note?note.keys:'';$('#f-ing').value=note?(note.list||[]).map(x=>x.text).join('\n'):'';$('#f-text').value=note?note.text:'';
  $('#dlg').showModal();
 }
@@ -262,7 +275,7 @@ async function exportFile(){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function textBox(kind){
- $('#tt').textContent=kind==='copy'?'Copy your notes as text':'Paste exported notes here';
+ $('#tt').textContent=tr(kind==='copy'?'Copy your notes as text':'Paste exported notes here');
  $('#tx').value=kind==='copy'?dump():'';
  $('#tcopy').hidden=kind!=='copy';$('#tm').hidden=$('#tr').hidden=kind==='copy';
  $('#tdlg').showModal();
@@ -277,16 +290,16 @@ function applyImport(text,m){
  try{
   const d=JSON.parse(text);if(!d||!Array.isArray(d.cats))throw 0;
   const nx={cats:norm(d.cats)},shop=mkList(d.shop);
-  if(m==='replace'){if(!confirm('Replace all notes on this device?'))return false;if(shop.length)shopToNote(nx,shop);S={cats:nx.cats}}
+  if(m==='replace'){if(!confirm(tr('Replace all notes on this device?')))return false;if(shop.length)shopToNote(nx,shop);S={cats:nx.cats}}
   else{merge(nx.cats);if(shop.length)shopToNote(S,shop)}
-  save();render();alert('Import finished.');return true;
- }catch(err){alert('This is not a valid Quick Notes export.');return false}
+  save();render();alert(tr('Import finished.'));return true;
+ }catch(err){alert(tr('This is not a valid Quick Notes export.'));return false}
 }
 $('#tclose').onclick=()=>$('#tdlg').close();
 $('#tcopy').onclick=async()=>{
  const t=$('#tx');t.focus();t.select();
- try{await navigator.clipboard.writeText(t.value);alert('Copied. Paste it into Notes, Messages or an email to send it to your other device.')}
- catch(e){t.setSelectionRange(0,t.value.length);alert('Select all the text and tap Copy in the menu that appears.')}
+ try{await navigator.clipboard.writeText(t.value);alert(tr('Copied. Paste it into Notes, Messages or an email to send it to your other device.'))}
+ catch(e){t.setSelectionRange(0,t.value.length);alert(tr('Select all the text and tap Copy in the menu that appears.'))}
 };
 $('#tm').onclick=()=>{if(applyImport($('#tx').value,'merge'))$('#tdlg').close()};
 $('#tr').onclick=()=>{if(applyImport($('#tx').value,'replace'))$('#tdlg').close()};
@@ -329,17 +342,18 @@ document.addEventListener('click',e=>{
  else if(a==='cat')view={p:'cat',c,path:[]};
  else if(a==='tab')view={p:'cat',c,path:pt};
  else if(a==='settings'){view={p:'settings'};q='';$('#q').value=''}
- else if(a==='addCat'){const v=(prompt('Category name')||'').trim();if(v)S.cats.push(C(v,[T('General')]))}
- else if(a==='renCat'){const v=(prompt('Category name',cat.name)||'').trim();if(v)cat.name=v}
- else if(a==='delCat'){if(confirm('Delete category "'+cat.name+'" and everything in it?'))S.cats=S.cats.filter(x=>x.id!==c)}
- else if(a==='addTab'){const v=(prompt(tab?'Subtab name':'Tab name')||'').trim();if(v){const x=T(v);(tab?tab.tabs:cat.tabs).push(x);if(view.p==='cat')view.path=[...pt,x.id]}}
- else if(a==='renTab'){const v=(prompt('Tab name',tab.name)||'').trim();if(v)tab.name=v}
- else if(a==='delTab'){if(confirm('Delete tab "'+tab.name+'" with its subtabs and notes?'))L.list.splice(L.list.indexOf(tab),1)}
+ else if(a==='addCat'){const v=(prompt(tr('Category name'))||'').trim();if(v)S.cats.push(C(v,[T('General')]))}
+ else if(a==='renCat'){const v=(prompt(tr('Category name'),cat.name)||'').trim();if(v)cat.name=v}
+ else if(a==='delCat'){if(confirm(tr('Delete category "{0}" and everything in it?',cat.name)))S.cats=S.cats.filter(x=>x.id!==c)}
+ else if(a==='addTab'){const v=(prompt(tr(tab?'Subtab name':'Tab name'))||'').trim();if(v){const x=T(v);(tab?tab.tabs:cat.tabs).push(x);if(view.p==='cat')view.path=[...pt,x.id]}}
+ else if(a==='renTab'){const v=(prompt(tr('Tab name'),tab.name)||'').trim();if(v)tab.name=v}
+ else if(a==='delTab'){if(confirm(tr('Delete tab "{0}" with its subtabs and notes?',tab.name)))L.list.splice(L.list.indexOf(tab),1)}
  else if(a==='addNote')return openNote(t);
- else if(a==='editNote')return openNote(t,n);
- else if(a==='delNote'){if(confirm('Delete this note?'))tab.notes=tab.notes.filter(x=>x.id!==n)}
+ else if(a==='editNote')return openNote(t||tabOfNote(n),n);
+ else if(a==='delNote'){if(confirm(tr('Delete this note?')))tab.notes=tab.notes.filter(x=>x.id!==n)}
  else if(a==='chk'){const nb=findNote(n),x=nb&&(nb.list||[]).find(y=>y.id===i);if(x)x.done=!x.done;save();render();return}
- else if(a==='chkReset'){const nb=findNote(n);if(nb&&nb.list)nb.list.forEach(x=>x.done=false);save();render();return}
+ else if(a==='chkAll'){const nb=findNote(n);if(nb&&nb.list){const all=nb.list.every(x=>x.done);nb.list.forEach(x=>{x.done=!all})}save();render();return}
+ else if(a==='lang'){lang=lang==='nl'?'en':'nl';try{localStorage.setItem('quicknotes.lang',lang)}catch(e){}applyLang()}
  else if(a==='export')return exportFile();
  else if(a==='copyTxt')return textBox('copy');
  else if(a==='impTxt')return textBox('paste');
@@ -349,7 +363,7 @@ document.addEventListener('click',e=>{
  if(['home','cat','tab','settings'].includes(a))window.scrollTo(0,0);
 });
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
-render();
+applyLang();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
